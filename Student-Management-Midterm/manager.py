@@ -7,6 +7,11 @@ from models import STUDENT_TYPES, StudentNotFoundError, ValidationError
 ROLL_NUMBER_PATTERN = re.compile(r"^[0-9]{1,9}$")
 
 
+# Used by sorted(): students are put in order by their roll number.
+def roll_number_of(student):
+    return student.roll_number
+
+
 # Holds the list of students and keeps the file up to date after every change.
 class StudentManager:
     # Loads the students from the file when the program starts.
@@ -21,12 +26,23 @@ class StudentManager:
             raise ValidationError("Roll number must be a whole number greater than 0.")
         return int(text)
 
+    # Checks a typed roll number and makes sure no other student already has it.
+    def parse_new_roll_number(self, text):
+        roll_number = self.parse_roll_number(text)
+        if self.is_taken(roll_number):
+            raise ValidationError(f"Roll number {roll_number} is already taken.")
+        return roll_number
+
     # Finds a student by roll number, or raises an error if there is none.
     def find(self, roll_number):
         for student in self.students:
             if student.roll_number == roll_number:
                 return student
         raise StudentNotFoundError(f"There is no student with roll number {roll_number}.")
+
+    # Checks a typed roll number and finds that student.
+    def find_typed(self, text):
+        return self.find(self.parse_roll_number(text))
 
     # True if a roll number is already used by another student.
     def is_taken(self, roll_number):
@@ -46,7 +62,7 @@ class StudentManager:
 
     # Returns the students sorted by roll number.
     def all_students(self):
-        return sorted(self.students, key=lambda student: student.roll_number)
+        return sorted(self.students, key=roll_number_of)
 
     # Changes one student's grade and saves the file; returns the old grade.
     def update_grade(self, roll_number, grade):

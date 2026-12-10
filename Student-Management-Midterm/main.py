@@ -8,6 +8,7 @@ from storage import Storage
 
 DATA_FOLDER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
 MAX_ATTEMPTS = 3
+STUDENT_KINDS = {"": "bachelor", "1": "bachelor", "2": "master"}
 SAMPLE_STUDENTS = [
     (1, "Nino Beridze", "A", "bachelor"),
     (2, "Giorgi Kapanadze", "C", "bachelor"),
@@ -23,8 +24,7 @@ def ask(prompt, check):
             return check(input(prompt))
         except StudentError as error:
             print(f"  {error}")
-    else:
-        raise StudentError("Too many invalid answers, back to the menu.")
+    raise StudentError("Too many invalid answers, back to the menu.")
 
 
 # Asks a yes/no question and returns True for yes.
@@ -46,26 +46,19 @@ def print_students(students):
         print(student.details())
 
 
+# Turns 1, 2 or Enter into a student type.
+def check_kind(text):
+    text = text.strip()
+    if text not in STUDENT_KINDS:
+        raise StudentError("Type 1 for bachelor or 2 for master.")
+    return STUDENT_KINDS[text]
+
+
 # Menu 1: asks for the type, name, roll number and grade, then adds the student.
 def add_student(manager):
-    kinds = {"": "bachelor", "1": "bachelor", "2": "master"}
-
-    # Turns 1, 2 or Enter into a student type.
-    def check_kind(text):
-        if text.strip() not in kinds:
-            raise StudentError("Type 1 for bachelor or 2 for master.")
-        return kinds[text.strip()]
-
-    # Accepts a roll number only if no other student has it.
-    def check_new_roll_number(text):
-        roll_number = manager.parse_roll_number(text)
-        if manager.is_taken(roll_number):
-            raise StudentError(f"Roll number {roll_number} is already taken.")
-        return roll_number
-
     kind = ask("Type [1=bachelor, 2=master] (Enter = bachelor): ", check_kind)
     name = ask("Name: ", clean_name)
-    roll_number = ask("Roll number: ", check_new_roll_number)
+    roll_number = ask("Roll number: ", manager.parse_new_roll_number)
     grade = ask("Grade (A-F): ", clean_grade)
     student = manager.add(roll_number, name, grade, kind)
     print(f"Added: {student.name}, roll number {student.roll_number}, grade {student.grade}.")
@@ -83,13 +76,13 @@ def view_all(manager):
 
 # Menu 3: asks for a roll number and shows that student's details.
 def search_by_roll_number(manager):
-    student = ask("Roll number: ", lambda text: manager.find(manager.parse_roll_number(text)))
+    student = ask("Roll number: ", manager.find_typed)
     print_students([student])
 
 
 # Menu 4: asks for a roll number and a new grade, then updates it.
 def update_grade(manager):
-    student = ask("Roll number: ", lambda text: manager.find(manager.parse_roll_number(text)))
+    student = ask("Roll number: ", manager.find_typed)
     print(f"Current grade of {student.name}: {student.grade}")
     grade = ask("New grade (A-F): ", clean_grade)
     old_grade = manager.update_grade(student.roll_number, grade)
@@ -101,7 +94,7 @@ def update_grade(manager):
 
 # Menu 5: removes one student after asking for confirmation.
 def remove_student(manager):
-    student = ask("Roll number: ", lambda text: manager.find(manager.parse_roll_number(text)))
+    student = ask("Roll number: ", manager.find_typed)
     if ask_yes_no(f"Remove {student.name}?"):
         manager.remove(student.roll_number)
         print(f"{student.name} was removed.")
@@ -153,8 +146,8 @@ def main():
     offer_sample_students(manager)
     while True:
         print("\n===== STUDENT MANAGEMENT SYSTEM =====")
-        for key, (label, _) in MENU.items():
-            print(f"  {key}. {label}")
+        for key in MENU:
+            print(f"  {key}. {MENU[key][0]}")
         print("  0. Exit")
         choice = input("Choose an option: ").strip()
         if choice == "0":

@@ -4,7 +4,6 @@ import re
 
 NAME_PATTERN = re.compile(r"^[A-Za-zა-ჰ]+([ '\-][A-Za-zა-ჰ]+)*$")
 GRADE_PATTERN = re.compile(r"^[A-F]$")
-WORD_START_PATTERN = re.compile(r"(^|[ '\-])([a-z])")
 
 
 # Base class for every error the program shows to the user.
@@ -31,7 +30,15 @@ class StudentNotFoundError(StudentError):
 # Only Latin letters get a capital first letter; Georgian has no capital letters.
 def clean_name(name):
     name = " ".join(name.split())
-    name = WORD_START_PATTERN.sub(lambda match: match.group(1) + match.group(2).upper(), name)
+    result = ""
+    previous = " "
+    for letter in name:
+        if previous in " '-" and "a" <= letter <= "z":
+            result += letter.upper()
+        else:
+            result += letter
+        previous = letter
+    name = result
     if not 2 <= len(name) <= 50 or not NAME_PATTERN.match(name):
         raise ValidationError("Name must be 2-50 letters, spaces, hyphens or apostrophes, for example: Nino Beridze.")
     return name

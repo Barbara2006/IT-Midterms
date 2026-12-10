@@ -57,7 +57,7 @@ The tests use temporary folders, so they never touch the real `data/` folder.
 | Criterion | Where |
 |---|---|
 | 2.1.1 Different types of variables | `int` roll number, `str` name and grade, `bool` answers, `list`, `dict`, `tuple` |
-| 2.1.2 Conditions and loops | the menu (`while`), searching (`for`), asking again (`for ... else`) |
+| 2.1.2 Conditions and loops | the menu (`while`), searching (`for`), asking again up to 3 times (`for`) |
 | 2.1.3 Arrays | `manager.students` is a list |
 | 2.1.4 User-defined functions | every menu action in `main.py`, `ask`, `ask_yes_no`, `clean_name`, `clean_grade` |
 | 2.1.5 Creating, editing and deleting files | `students.txt` is created and rewritten after every change (`Storage.save`); option 6 deletes it (`Storage.delete`) |
