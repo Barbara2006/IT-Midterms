@@ -38,7 +38,7 @@ The tests use temporary folders, so they never touch the real `data/` folder.
 | User data in a text file | `data/accounts.txt`, one line per user |
 | Extra: loan request and admin approval, client and admin roles | client menu *Request a loan*; admin menu *Approve / Reject a loan* |
 | 2.1.1 Different types of variables | `int` balance and amounts, `str` names and PINs, `bool` answers, `list`, `dict` |
-| 2.1.2 Conditions and loops | the menus (`while`), searching users (`for`), PIN attempts (`for ... else`) |
+| 2.1.2 Conditions and loops | the menus (`while`), searching users (`for`), PIN attempts (`for`) |
 | 2.1.3 Arrays | `bank.users` and `bank.loans` are lists |
 | 2.1.4 User-defined functions | every menu action in `main.py`, `ask_amount`, `ask_yes_no` |
 | 2.1.5 Creating, editing and deleting files | `accounts.txt` and `loans.txt` are created and rewritten; `history/<user>.txt` is appended to; it is deleted when the account is deleted (`Storage.delete_history`) |

@@ -131,7 +131,7 @@ def user_menu(bank, user):
         if choice == "0":
             print("You are logged out.")
             return
-        if not choice.isdigit() or not 1 <= int(choice) <= len(options):
+        if not (choice.isascii() and choice.isdigit()) or not 1 <= int(choice) <= len(options):
             print("Unknown option, please choose a number from the menu.")
             continue
         option = options[int(choice) - 1]
@@ -153,7 +153,9 @@ def register_screen(bank):
     if input("Repeat the PIN: ").strip() != pin:
         print("The PINs do not match. Please register again.")
         return
-    role = "admin" if input("Role [1=client, 2=admin] (Enter = client): ").strip() == "2" else "client"
+    role = "client"
+    if input("Role [1=client, 2=admin] (Enter = client): ").strip() == "2":
+        role = "admin"
     try:
         user = bank.register(username, pin, role)
     except ATMError as error:
@@ -162,19 +164,17 @@ def register_screen(bank):
     print(f"Account created for {user}. You can log in now.")
 
 
-# Login screen: the PIN can be tried 3 times (for ... else runs when all tries fail).
+# Login screen: the PIN can be tried 3 times.
 def login_screen(bank):
     print("\n--- Log in ---")
     username = input("Username: ")
     for attempt in range(1, MAX_PIN_ATTEMPTS + 1):
         user = bank.login(username, input("PIN: ").strip())
         if user is not None:
-            break
+            user_menu(bank, user)
+            return
         print(f"Wrong username or PIN. {MAX_PIN_ATTEMPTS - attempt} attempt(s) left.")
-    else:
-        print("Too many wrong attempts, back to the main menu.")
-        return
-    user_menu(bank, user)
+    print("Too many wrong attempts, back to the main menu.")
 
 
 # Offers two demo accounts the very first time, so the ATM can be tried right away.

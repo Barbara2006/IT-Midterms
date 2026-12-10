@@ -33,9 +33,15 @@ class Storage:
             return []
         try:
             with open(path, "r", encoding="utf-8", errors="replace") as file:
-                return [line.strip() for line in file if line.strip()]
+                lines = file.readlines()
         except OSError as error:
             raise StorageError(f"Cannot read {path}: {error}")
+        result = []
+        for line in lines:
+            line = line.strip()
+            if line != "":
+                result.append(line)
+        return result
 
     # Writes a list of lines to a file, replacing what was there before.
     def write_lines(self, path, lines):
@@ -49,14 +55,14 @@ class Storage:
     # Loads users from accounts.txt, one per line: username,role,pin_hash,balance
     def load_users(self):
         users = []
-        usernames = set()
+        usernames = []
         for line in self.read_lines(self.accounts_file):
             parts = line.split(",")
             if len(parts) != 4 or parts[1] not in ("client", "admin") or not is_number(parts[3]) or parts[0] in usernames:
                 print(f"Skipped a damaged line in accounts.txt: {line}")
                 continue
             username, role, pin_hash, balance = parts
-            usernames.add(username)
+            usernames.append(username)
             if role == "admin":
                 users.append(Admin(username, pin_hash))
             else:
@@ -67,26 +73,31 @@ class Storage:
     def save_users(self, users):
         lines = []
         for user in users:
-            balance = user.balance if isinstance(user, Client) else 0
+            if isinstance(user, Client):
+                balance = user.balance
+            else:
+                balance = 0
             lines.append(f"{user.username},{user.role},{user.get_pin_hash()},{balance}")
         self.write_lines(self.accounts_file, lines)
 
     # Loads loans from loans.txt, one per line: id,username,amount,status
     def load_loans(self):
         loans = []
-        loan_ids = set()
+        loan_ids = []
         for line in self.read_lines(self.loans_file):
             parts = line.split(",")
             if len(parts) != 4 or not is_number(parts[0]) or not is_number(parts[2]) or parts[3] not in LOAN_STATUSES or parts[0] in loan_ids:
                 print(f"Skipped a damaged line in loans.txt: {line}")
                 continue
-            loan_ids.add(parts[0])
+            loan_ids.append(parts[0])
             loans.append(Loan(int(parts[0]), parts[1], int(parts[2]), parts[3]))
         return loans
 
     # Saves all loans to loans.txt.
     def save_loans(self, loans):
-        lines = [f"{loan.loan_id},{loan.username},{loan.amount},{loan.status}" for loan in loans]
+        lines = []
+        for loan in loans:
+            lines.append(f"{loan.loan_id},{loan.username},{loan.amount},{loan.status}")
         self.write_lines(self.loans_file, lines)
 
     # Path of one client's history file, for example history/nino.txt

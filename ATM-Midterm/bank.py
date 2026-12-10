@@ -79,7 +79,10 @@ class Bank:
         for loan in self.loans:
             if loan.username == client.username and loan.status == "pending":
                 raise ATMError("You already have a loan request waiting for an admin.")
-        next_id = max([loan.loan_id for loan in self.loans], default=0) + 1
+        next_id = 1
+        for loan in self.loans:
+            if loan.loan_id >= next_id:
+                next_id = loan.loan_id + 1
         loan = Loan(next_id, client.username, amount)
         self.loans.append(loan)
         self.save()
@@ -87,7 +90,11 @@ class Bank:
 
     # Returns all loan requests that are still waiting.
     def pending_loans(self):
-        return [loan for loan in self.loans if loan.status == "pending"]
+        waiting = []
+        for loan in self.loans:
+            if loan.status == "pending":
+                waiting.append(loan)
+        return waiting
 
     # Finds a waiting loan by its number.
     def find_pending_loan(self, loan_id):
@@ -120,6 +127,10 @@ class Bank:
         if client.balance > 0:
             raise ATMError(f"Withdraw your {client.balance} GEL before deleting the account.")
         self.users.remove(client)
-        self.loans = [loan for loan in self.loans if not (loan.username == client.username and loan.status == "pending")]
+        kept_loans = []
+        for loan in self.loans:
+            if loan.username != client.username or loan.status != "pending":
+                kept_loans.append(loan)
+        self.loans = kept_loans
         self.save()
         self.storage.delete_history(client.username)
